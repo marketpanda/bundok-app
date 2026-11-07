@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import jpeg from "jpeg-js";
-import { normalizePhoto } from "../src/photos.js";
+import { normalizePhoto } from "../src/services/photos.js";
 import { createApi, type ApiEvent, type ClimbStore } from "../src/api.js";
 
 const dataUrl = (bytes: Uint8Array) => `data:image/jpeg;base64,${Buffer.from(bytes).toString("base64")}`;

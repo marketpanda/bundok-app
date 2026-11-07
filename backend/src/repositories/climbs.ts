@@ -1,11 +1,13 @@
+import type { ClimbDto } from "../../../shared/src/dto/climb.dto.js";
+import type { UserDto } from "../../../shared/src/dto/user.dto.js";
 import { randomUUID } from "node:crypto";
-import { normalizePhoto, cleanupPhotos, type PhotoStorage } from "./photos.js";
-import type { PrismaClient, Prisma, Climb, ClimbPhoto } from "../generated/prisma/client.js";
-import { HttpError, type ClimbInput, type ClimbStore, type Identity } from "./api.js";
+import { normalizePhoto, cleanupPhotos, type PhotoStorage } from "../services/photos.js";
+import type { PrismaClient, Prisma, Climb, ClimbPhoto } from "../../generated/prisma/client.js";
+import { HttpError, type ClimbInput, type ClimbStore, type Identity } from "../api.js";
 
 const include = { mountain: { select: { slug: true } }, itinerary: { select: { slug: true, name: true } }, targets: { orderBy: { sortOrder: "asc" }, include: { mountain: { select: { slug: true } } } }, photos: { orderBy: { sortOrder: "asc" } } } as const;
 type DetailedClimb = Prisma.ClimbGetPayload<{ include: typeof include }>;
-async function dto(row: DetailedClimb, storage?: PhotoStorage) {
+async function dto(row: DetailedClimb, storage?: PhotoStorage): Promise<ClimbDto> {
   return {
     photos: await Promise.all(row.photos.map(photo => {
       if (!storage) throw new HttpError(503, "Photo storage is temporarily unavailable.");
@@ -36,7 +38,7 @@ export function createStore(prisma: PrismaClient, identity: Identity, storage?: 
     where: { cognitoIssuer_cognitoSubject: { cognitoIssuer: identity.issuer, cognitoSubject: identity.subject } },
     update: {}, create: { cognitoIssuer: identity.issuer, cognitoSubject: identity.subject, displayName: "Hiker" },
   });
-  const profileDto = (user: Awaited<typeof account>) => ({ id: user.id, displayName: user.displayName, username: user.username });
+  const profileDto = (user: Awaited<typeof account>): UserDto => ({ id: user.id, displayName: user.displayName, username: user.username });
   async function owned(db: Prisma.TransactionClient, userId: string, id: string) {
     const row = await db.climb.findFirst({ where: { id, userId }, include });
     if (!row) throw new HttpError(404, "Climb not found.");

@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
-import { getPrisma } from "../src/client.js";
+import { getPrisma } from "../src/lib/prisma.js";
 
 if (!process.env.DIRECT_URL) throw new Error("DIRECT_URL is required for schema checks.");
 const client = new pg.Client({ connectionString: process.env.DIRECT_URL, connectionTimeoutMillis: 15_000 });

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import jpeg from "jpeg-js";
 import { LambdaClient, InvokeCommand } from "@aws-sdk/client-lambda";
 import { S3Client, DeleteObjectCommand, GetPublicAccessBlockCommand, GetBucketEncryptionCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
-import { getPrisma } from "../src/client.js";
+import { getPrisma } from "../src/lib/prisma.js";
 
 const functionName = process.argv[2], bucket = process.argv[3];
 if (!functionName || !bucket) throw new Error("Provide the deployed function name and photo bucket name.");

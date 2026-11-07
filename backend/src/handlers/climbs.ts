@@ -1,8 +1,8 @@
-import { createApi, type ApiEvent } from "./api.js";
-import { getPrisma } from "./client.js";
-import { loadDatabaseParameter } from "./parameter.js";
-import { createStore } from "./store.js";
-import { createPhotoStorage, cleanupPhotos } from "./photos.js";
+import { createApi, type ApiEvent } from "../api.js";
+import { getPrisma } from "../lib/prisma.js";
+import { loadDatabaseParameter } from "../lib/parameter.js";
+import { createStore } from "../repositories/climbs.js";
+import { createPhotoStorage, cleanupPhotos } from "../services/photos.js";
 
 const storage = createPhotoStorage();
 const api = createApi({

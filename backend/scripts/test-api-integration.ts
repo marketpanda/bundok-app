@@ -4,10 +4,10 @@ import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import pg from "pg";
 import { createApi, type ApiEvent } from "../src/api.js";
-import { createStore } from "../src/store.js";
-import { getPrisma } from "../src/client.js";
+import { createStore } from "../src/repositories/climbs.js";
+import { getPrisma } from "../src/lib/prisma.js";
 import jpeg from "jpeg-js";
-import { cleanupPhotos, type PhotoStorage } from "../src/photos.js";
+import { cleanupPhotos, type PhotoStorage } from "../src/services/photos.js";
 
 const values = config({ path: fileURLToPath(new URL("../.env.runtime", import.meta.url)), quiet: true }).parsed;
 if (!values?.DATABASE_URL) throw new Error("Create the restricted application role first.");

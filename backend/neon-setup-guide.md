@@ -6,7 +6,7 @@ This is the active database setup. Neon hosts PostgreSQL; Prisma is the backend 
 
 Your Neon project already exists. Open **Connect** and select the branch, database and role you intend to initialize.
 
-1. Enable **Connection pooling**, copy the complete connection string and place it in `database/.env` as `DATABASE_URL`.
+1. Enable **Connection pooling**, copy the complete connection string and place it in `backend/.env` as `DATABASE_URL`.
 2. Disable **Connection pooling**, copy the complete string for the same branch/database/role and add it as `DIRECT_URL`.
 3. Keep Neon's TLS parameters, including `sslmode=require`, as supplied. Preserve any other parameters shown by Neon.
 
@@ -15,7 +15,7 @@ DATABASE_URL="YOUR_FULL_POOLED_NEON_URL"
 DIRECT_URL="YOUR_FULL_DIRECT_NEON_URL"
 ```
 
-The key is `DIRECT_URL`, with an underscore. The pooled hostname normally contains `-pooler`; the direct hostname does not. Do not paste these values into chat or add them to a `NEXT_PUBLIC_` variable. `database/.env` is ignored by Git. Nothing in the frontend imports the database package.
+The key is `DIRECT_URL`, with an underscore. The pooled hostname normally contains `-pooler`; the direct hostname does not. Do not paste these values into chat or add them to a `NEXT_PUBLIC_` variable. `backend/.env` is ignored by Git. Nothing in the frontend imports the backend implementation.
 
 The CLI uses `DIRECT_URL`; the backend client uses `DATABASE_URL`. [Prisma PostgreSQL connection guidance](https://www.prisma.io/docs/orm/v7/core-concepts/supported-databases/postgresql).
 
@@ -24,7 +24,7 @@ The CLI uses `DIRECT_URL`; the backend client uses `DATABASE_URL`. [Prisma Postg
 Open PowerShell on your computer:
 
 ```powershell
-Set-Location D:\dev\bundok-app\database
+Set-Location D:\dev\bundok-app\backend
 npm install
 npm run validate
 npm run generate
@@ -83,7 +83,7 @@ You can also find the two public IDs already configured in the frontend's enviro
 
 ### 4.2. Confirm the database settings — do this now
 
-1. Keep both connection strings in `database/.env`.
+1. Keep both connection strings in `backend/.env`.
 2. Confirm `DATABASE_URL` is the pooled Neon URL. This is the URL the backend needs.
 3. Keep `DIRECT_URL` for migrations and administration. It will not be copied into the frontend or the Lambda runtime.
 4. Keep the existing `.env` private. You do not need to move it again.
@@ -92,7 +92,7 @@ You can also find the two public IDs already configured in the frontend's enviro
 
 ### 4.3. API implementation ? completed
 
-The API implementation is in `database/src/handler.ts`, with routing/validation in `src/api.ts` and Prisma queries in `src/store.ts`. The deployment template is `infra/climbs-api.template.json`.
+The API implementation is in `backend/src/handlers/climbs.ts`, with routing/validation in `src/api.ts` and Prisma queries in `src/repositories/climbs.ts`. The deployment template is `infra/climbs-api.template.json`.
 
 It supports:
 
@@ -122,7 +122,7 @@ The build produces `dist/handler.mjs`, including the generated Prisma client and
 
 ### 4.4. Publish the prepared runtime credential to Parameter Store
 
-**The restricted `ambangeg_app` database login has already been created and verified.** Its pooled URL is in **`database/.env.runtime`**, which is ignored by Git. Keep `database/.env` unchanged: its owner credentials are still used for migrations. Do not run `npm run api:role` again unless deliberately setting up a separate new database.
+**The restricted `ambangeg_app` database login has already been created and verified.** Its pooled URL is in **`backend/.env.runtime`**, which is ignored by Git. Keep `backend/.env` unchanged: its owner credentials are still used for migrations. Do not run `npm run api:role` again unless deliberately setting up a separate new database.
 
 The application login can read mountains/trails and access profile/climb/photo records. It cannot write the mountain catalogue or create objects in the `ambangeg` schema. Per-user authorization remains the API's responsibility.
 
@@ -131,7 +131,7 @@ The application login can read mountains/trails and access profile/climb/photo r
 The command below is retained for future credential updates. Step 4.4 is already complete; you do not need to run it again. Publishing replaces any existing value at this parameter name:
 
 ```powershell
-Set-Location D:\dev\bundok-app\database
+Set-Location D:\dev\bundok-app\backend
 aws sts get-caller-identity
 $env:AWS_REGION = 'ap-southeast-2'
 npm run api:parameter
@@ -159,7 +159,7 @@ The Lambda code retrieves this SecureString using `GetParameter` with decryption
 
 Run this only after the encrypted parameter has been published and the Cognito IDs from 4.1 are confirmed. This creates AWS resources and can incur Lambda, API Gateway, S3 deployment-artifact and log charges under your account's pricing/allowances.
 
-In **local PowerShell**, from `D:\dev\bundok-app\database`, run:
+In **local PowerShell**, from `D:\dev\bundok-app\backend`, run:
 
 ```powershell
 npm run api:build

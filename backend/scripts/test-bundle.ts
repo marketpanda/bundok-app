@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { getPrisma } from "../src/client.js";
+import { getPrisma } from "../src/lib/prisma.js";
 
 const values = config({ path: fileURLToPath(new URL("../.env.runtime", import.meta.url)), quiet: true }).parsed;
 if (!values?.DATABASE_URL) throw new Error("Runtime credential is required.");

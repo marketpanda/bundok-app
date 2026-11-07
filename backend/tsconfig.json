@@ -13,6 +13,7 @@
     "src/**/*.ts",
     "scripts/**/*.ts",
     "generated/**/*.ts",
-    "tests/**/*.ts"
+    "tests/**/*.ts",
+    "../shared/src/**/*.ts"
   ]
 }

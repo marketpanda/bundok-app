@@ -99,7 +99,7 @@ Use `db.t4g.small` in the command if that is your choice. Confirm the result inc
 
 1. Open **CloudFormation → Stacks → Create stack → With new resources (standard)** in the same region.
 2. Choose the option to supply an existing template, then **Upload a template file**.
-3. Upload `D:\dev\bundok-app\database\rds.template.json` and choose **Next**.
+3. Upload `D:\dev\bundok-app\backend\rds.template.json` and choose **Next**.
 4. Name the stack `ambangeg-db-dev`.
 5. Fill the parameters using this table:
 
@@ -137,9 +137,9 @@ Run these commands in **local PowerShell**, not CloudShell:
 
 ```powershell
 Set-Location D:\dev\bundok-app
-node database/scripts/prepare-seed.mjs
-Invoke-WebRequest -Uri 'https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem' -OutFile database/global-bundle.pem
-Compress-Archive -Path database/migrations/001_initial.sql,database/seed.sql,database/checks/schema.sql,database/global-bundle.pem -DestinationPath database/database-init.zip -Force
+node backend/scripts/prepare-seed.mjs
+Invoke-WebRequest -Uri 'https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem' -OutFile backend/global-bundle.pem
+Compress-Archive -Path backend/migrations/001_initial.sql,backend/seed.sql,backend/checks/schema.sql,backend/global-bundle.pem -DestinationPath backend/database-init.zip -Force
 ```
 
 You need Node.js available locally. The seed generator reads the current mountain catalogue; its printed count is the count to expect after import. The ZIP contains four files at its root: `001_initial.sql`, `seed.sql`, `schema.sql` and `global-bundle.pem`. It contains no database password.
@@ -152,7 +152,7 @@ CloudShell **VPC** environments do not support the usual upload/download menu an
 
 1. Open **S3 → Create bucket**. Choose a globally unique name, for example `ambangeg-db-setup-YOUR_UNIQUE_SUFFIX`, and the same region as RDS.
 2. Keep **Block all public access** enabled and the default encryption enabled. Create the bucket.
-3. Open the bucket and upload `database/database-init.zip` through the S3 console.
+3. Open the bucket and upload `backend/database-init.zip` through the S3 console.
 4. Open **VPC → Endpoints → Create endpoint**. Select AWS services and search for `com.amazonaws.ap-southeast-2.s3`, using your region in the name.
 5. Select the S3 service with type **Gateway**, not Interface. Select your VPC and the private route table associated with the two subnets.
 6. For this initial walkthrough, use the default endpoint policy and create the endpoint. It provides a network route; your signed-in identity still needs permission to read the uploaded S3 object.

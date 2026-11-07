@@ -1,5 +1,5 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../generated/prisma/client.js";
+import { PrismaClient } from "../../generated/prisma/client.js";
 
 // Reuse this instance across warm Lambda invocations. Inject the URL server-side.
 let client: PrismaClient | undefined;

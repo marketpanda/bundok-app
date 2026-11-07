@@ -30,7 +30,7 @@ try {
   target.username = "ambangeg_app"; target.password = password;
   await writeFile(file, `DATABASE_URL=${JSON.stringify(target.toString())}\n`, { flag: "wx", mode: 0o600 });
   await client.query("COMMIT"); committed = true;
-  console.log("Created restricted ambangeg_app login. Its pooled URL is in database/.env.runtime (ignored by Git). Owner credentials are unchanged.");
+  console.log("Created restricted ambangeg_app login. Its pooled URL is in backend/.env.runtime (ignored by Git). Owner credentials are unchanged.");
 } catch {
   if (!committed) await client.query("ROLLBACK").catch(() => {});
   console.error("Runtime role setup failed. No credentials were printed. Inspect role/file status before retrying; existing passwords are never reset automatically.");

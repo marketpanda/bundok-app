@@ -1,8 +1,8 @@
 import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import jpeg from "jpeg-js";
-import { HttpError } from "./api.js";
-import type { PrismaClient } from "../generated/prisma/client.js";
+import { HttpError } from "../api.js";
+import type { PrismaClient } from "../../generated/prisma/client.js";
 
 export interface PhotoStorage {
   put(key: string, image: Uint8Array): Promise<void>;

@@ -1,14 +1,11 @@
+import type { CreateClimbDto } from "../../shared/src/dto/climb.dto.js";
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from "aws-lambda";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 export type Identity = { issuer: string; subject: string };
-export type ClimbInput = {
-  slug: string; climbedOn: string; finishedOn?: string | null; notes?: string;
-  summitNotReached?: boolean; visibility?: "PUBLIC" | "PRIVATE"; trailId?: string | null;
-  reachedTargetKeys?: string[];
-};
+export type ClimbInput = CreateClimbDto;
 export interface ClimbStore {
   profile(): Promise<unknown>;
   updateProfile(displayName: string): Promise<unknown>;

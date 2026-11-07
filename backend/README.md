@@ -1,10 +1,24 @@
-# Ambangeg database: Neon + Prisma
+# Ambangeg backend: Lambda, Neon + Prisma
 
-**Start with the [Neon step-by-step setup guide](neon-setup-guide.md).** This is the active setup after switching from RDS to Neon. Keep the private pooled `DATABASE_URL` and direct `DIRECT_URL` in `database/.env`.
+**Start with the [Neon step-by-step setup guide](neon-setup-guide.md).** This is the active setup after switching from RDS to Neon. Keep the private pooled `DATABASE_URL` and direct `DIRECT_URL` in `backend/.env`.
 
-The `database` package contains Prisma models, migrations, catalogue seeding and the deployed Cognito-protected climbs API. Account climbs support single mountains and verified group itineraries. Group hikes retain a snapshot of each destination and whether it was marked as reached. Photo support adds a private S3 bucket, authenticated upload/removal, temporary image links and a durable cleanup queue. Deployed checks cover group saves and edits, ownership, and photo upload/replacement/removal. Continue with frontend publication in [Step 4.6](neon-setup-guide.md#46-test-and-publish-the-connected-frontend). The frontend remains statically hosted; its build does not deploy the database or Lambda.
+The `backend` package contains Prisma models, migrations, catalogue seeding and the deployed Cognito-protected climbs API. Account climbs support single mountains and verified group itineraries. Group hikes retain a snapshot of each destination and whether it was marked as reached. Photo support adds a private S3 bucket, authenticated upload/removal, temporary image links and a durable cleanup queue. Deployed checks cover group saves and edits, ownership, and photo upload/replacement/removal. Continue with frontend publication in [Step 4.6](neon-setup-guide.md#46-test-and-publish-the-connected-frontend). The frontend remains statically hosted; its build does not deploy the database or Lambda.
 
 The earlier RDS notes below are retained as an alternative reference. **Do not deploy the RDS template when using Neon.**
+
+## Source layout
+
+- `src/handlers/climbs.ts`: Lambda entry point (bundled as `dist/handler.mjs`).
+- `src/api.ts`: authenticated routing and request validation.
+- `src/repositories/climbs.ts`: owner-scoped Prisma queries and response mapping.
+- `src/services/photos.ts`: photo processing, private S3 access and cleanup.
+- `src/lib/prisma.ts` and `src/lib/parameter.ts`: warm-instance database client and configuration.
+- `prisma/`: existing models and migrations, unchanged by the folder move.
+- `../shared/src/dto/`: frontend/backend API contracts, imported as types only.
+
+The package was previously named `database/`. Local environment files move with
+it and stay ignored. Run all backend commands from `backend/`; the SAM template,
+resource names, API routes and deployment artifact remain unchanged.
 
 ---
 
@@ -40,7 +54,7 @@ aws rds describe-db-engine-versions --engine postgres --region ap-southeast-2 --
 Before provisioning, validate the template and check the selected engine/class combination with describe-orderable-db-instance-options. CloudFormation's create-stack flow lets you review parameters before creation. Deletion protection is enabled; database deletion requires explicitly disabling it. CloudFormation also snapshots the database on deletion/replacement.
 
 ~~~powershell
-aws cloudformation validate-template --template-body file://database/rds.template.json --region ap-southeast-2
+aws cloudformation validate-template --template-body file://backend/rds.template.json --region ap-southeast-2
 ~~~
 
 ## Initialize the database
@@ -50,7 +64,7 @@ Install Node.js locally and PostgreSQL client tools on the private administratio
 Generate the seed from the current mountain catalogue at the repository root:
 
 ~~~powershell
-node database/scripts/prepare-seed.mjs
+node backend/scripts/prepare-seed.mjs
 ~~~
 
 On a machine with private database connectivity, set libpq connection variables. The example environment file documents them; psql does not automatically load .env files.
@@ -62,9 +76,9 @@ $env:PGDATABASE = 'ambangeg'
 $env:PGUSER = 'ambangeg_admin'
 $env:PGSSLMODE = 'verify-full'
 $env:PGSSLROOTCERT = 'C:/path/to/global-bundle.pem'
-psql -W -v ON_ERROR_STOP=1 -f database/migrations/001_initial.sql
-psql -W -v ON_ERROR_STOP=1 -f database/seed.sql
-psql -W -v ON_ERROR_STOP=1 -f database/checks/schema.sql
+psql -W -v ON_ERROR_STOP=1 -f backend/migrations/001_initial.sql
+psql -W -v ON_ERROR_STOP=1 -f backend/seed.sql
+psql -W -v ON_ERROR_STOP=1 -f backend/checks/schema.sql
 ~~~
 
 The migration applies once to an empty database and is transactional. A second application fails without modifying it. The seed is repeatable, preserves existing mountain/trail IDs, and never removes catalogue entries. Regenerate it whenever the JSON catalogue changes. It preserves source credits and whether coordinates identify a jump-off. No demo climbs or user photos are imported. Seed SQL is generated locally and ignored by Git.
