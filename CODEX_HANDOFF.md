@@ -5,6 +5,21 @@ This is a durable project summary, not an export of every prior conversation.
 Earlier chat history was not available to the preparation session; historical
 verification below is attributed to repository documentation, not rerun today.
 
+## Repository layout update - 2026-11-07
+
+The `database/` package is now `backend/`. Its Lambda entry point is
+`backend/src/handlers/climbs.ts`; Prisma queries live in `src/repositories/`,
+photo processing in `src/services/`, and Prisma/SSM setup in `src/lib/`.
+`shared/src/dto/` contains type-only contracts consumed by the backend and web
+API client. Current API names and responses are preserved. No database migration
+or deployment is required for this source reorganization. The checkpoint below
+otherwise describes the historical state at preparation, not a fresh live check.
+
+Local validation for this change passed: backend and shared TypeScript checks,
+all eight backend unit tests, Lambda bundling, frontend lint (with warnings), and
+the static frontend build. No migrations, live integration checks, or deployments
+were performed.
+
 ## Start here
 
 Repository: https://github.com/marketpanda/bundok-app
@@ -31,8 +46,8 @@ reading the project rather than assuming a redesign or deployment is wanted.
 | Published guides | `frontend/data/mountain-guides.ts`, `frontend/app/mountains/[slug]/page.tsx` |
 | Account journal, API and photo preparation | `frontend/components/my-climbs-gallery.tsx`, `frontend/lib/climbs-api.ts`, `frontend/lib/climb-photo.ts`, `frontend/lib/hike-dates.ts` |
 | Cognito authentication | `frontend/components/auth-provider.tsx`, `frontend/lib/amplify-auth.ts` |
-| Backend and schema | `database/src/`, `database/prisma/schema.prisma`, `database/prisma/migrations/` |
-| Backend deployment | `database/infra/climbs-api.template.json`, `database/neon-setup-guide.md` |
+| Backend and schema | `backend/src/`, `backend/prisma/schema.prisma`, `backend/prisma/migrations/` |
+| Backend deployment | `backend/infra/climbs-api.template.json`, `backend/neon-setup-guide.md` |
 | Contact form | `frontend/components/contact-form.tsx`, `frontend/infra/contact-form/` |
 | Static hosting route rewrite | `frontend/infra/cloudfront/directory-index.js` |
 | Catalogue policy and photo credits | `frontend/docs/`, `frontend/public/map-data/README.md` |
@@ -81,7 +96,7 @@ signed-in climb saving, group/ownership checks and a disposable Lambda/Neon/S3
 photo smoke test. That photo test used synthetic identity claims for direct Lambda
 invocations and does not substitute for real browser authentication testing.
 
-`database/neon-setup-guide.md` lists real browser photo verification and frontend
+`backend/neon-setup-guide.md` lists real browser photo verification and frontend
 publication as remaining work. Treat this as the last documented checkpoint;
 confirm actual current production state before publishing or claiming it is live.
 Some older root README text describes local gallery persistence and the database

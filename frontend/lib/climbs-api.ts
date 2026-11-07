@@ -1,3 +1,4 @@
+import type { ClimbDto, ClimbListDto, CreateClimbDto } from "../../shared/src/dto/climb.dto";
 import { fetchAuthSession } from "aws-amplify/auth";
 
 export type JournalClimb = {
@@ -6,7 +7,7 @@ export type JournalClimb = {
   isGroup?: boolean;
   targets?: { key: string; name: string; mountainSlug: string; pointSlug?: string | null; reached: boolean }[];
 };
-type ApiClimb = Omit<JournalClimb, "finishedOn"> & { finishedOn: string | null };
+type ApiClimb = ClimbDto;
 export const climbsApiConfigured = Boolean(process.env.NEXT_PUBLIC_CLIMBS_API_URL);
 const baseUrl = process.env.NEXT_PUBLIC_CLIMBS_API_URL?.replace(/\/$/, "");
 
@@ -29,7 +30,7 @@ export async function climbsRequest<T>(subject: string, path: string, method = "
   }
   return response.status === 204 ? undefined as T : response.json();
 }
-export function climbPayload(climb: JournalClimb) {
+export function climbPayload(climb: JournalClimb): CreateClimbDto {
   return { slug: climb.slug, climbedOn: climb.climbedOn, finishedOn: climb.finishedOn ?? null, notes: climb.notes, summitNotReached: climb.summitNotReached,
     ...(climb.isGroup ? { reachedTargetKeys: climb.targets?.filter(target => target.reached).map(target => target.key) ?? [] } : {}) };
 }
@@ -44,7 +45,7 @@ export async function listClimbs(subject: string, signal?: AbortSignal) {
   const climbs: JournalClimb[] = [];
   let page: number | null = 0;
   while (page !== null) {
-    const result: { climbs: ApiClimb[]; nextPage: number | null } = await climbsRequest(subject, `/me/climbs?page=${page}&limit=100`, "GET", undefined, signal);
+    const result: ClimbListDto = await climbsRequest(subject, `/me/climbs?page=${page}&limit=100`, "GET", undefined, signal);
     climbs.push(...result.climbs.map(journalClimb));
     page = result.nextPage;
     if (page !== null) await new Promise(resolve => setTimeout(resolve, 650));

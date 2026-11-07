@@ -4,6 +4,14 @@ Ambangeg is a responsive Philippine hiking discovery app. Explore mountains on a
 
 The Mountains explorer connects map pins to mountain cards: selecting either focuses the map and highlights the matching mountain. Desktop keeps search and filters in the right column beside the map; mobile moves them into the draggable bottom sheet.
 
+## Repository layout
+
+- `frontend/`: statically exported Next.js web app; see [frontend setup](frontend/README.md).
+- `backend/`: Lambda API, services, repositories and Prisma models (formerly `database/`);
+  see [backend setup](backend/README.md).
+- `shared/src/dto/`: type-only API contracts; see [shared types](shared/README.md).
+- `frontend-mobile/`: separate Expo app, unchanged by the web/backend reorganization.
+
 ## Preview
 
 The home screen keeps the full-width **Flex My Hike** creator above three shareable hiking memes and featured article guides. Its live bag-tag preview sits beside the form on larger screens and stacks below it on mobile. Guide cards use an edge-to-edge image across one-third of the card.

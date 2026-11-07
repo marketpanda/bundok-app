@@ -18,7 +18,7 @@ columns, public sharing, multiple-photo support, or persisted bag tags.
 Validate all contracts from `backend/` with:
 
 ```sh
-npx tsc --project ../shared/tsconfig.json
+node node_modules/typescript/bin/tsc --project ../shared/tsconfig.json
 ```
 
 Frontend builds and backend type checks also check the contracts they consume.

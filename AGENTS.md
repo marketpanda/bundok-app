@@ -9,9 +9,11 @@ name and production domain are Ambangeg and ambangeg.com.
 - `frontend/`: Next.js App Router, React, TypeScript, Tailwind and MapLibre.
   Follow `frontend/AGENTS.md`, including its installed Next.js documentation rule.
   Preserve static export (`output: "export"`, trailing slashes, unoptimized images).
-- `database/`: active Neon PostgreSQL + Prisma backend, deployed through AWS
-  Lambda/API Gateway; private climb photos use S3. Read `database/neon-setup-guide.md`.
-  RDS files and the archived part of `database/README.md` are alternative history.
+- `backend/`: active Neon PostgreSQL + Prisma backend, deployed through AWS
+  Lambda/API Gateway; private climb photos use S3. Read `backend/neon-setup-guide.md`.
+  RDS files and the archived part of `backend/README.md` are alternative history.
+- `shared/src/dto/`: type-only API contracts. Keep current wire names and use
+  type-only imports; proposed views are documented in `shared/README.md`.
 - `docs/screenshots/`: desktop/mobile review references. Capture scripts live in
   `frontend/scripts/`; use the package README for their prerequisites.
 
@@ -21,7 +23,7 @@ Use Node.js >=22.12.0 and the committed npm lockfiles. From `frontend`, run
 `next start` is not the deployment workflow for this export.
 
 For backend changes, use `npm ci`, `npm run generate`, `npm run typecheck` and
-`npm test` from `database`. Database integration checks, migrations, seeds and
+`npm test` from `backend`. Database integration checks, migrations, seeds and
 deployed smoke tests require separate credentials and may mutate real resources;
 use them only within the user's authorized scope. Do not deploy just to run checks.
 

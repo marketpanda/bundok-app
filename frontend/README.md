@@ -38,9 +38,15 @@ domain, then submit the sitemap URL in Google Search Console.
 
 The Google client secret belongs only in Cognito's identity-provider configuration. Never place it in a `NEXT_PUBLIC_` variable or commit it to this repository.
 
+## Shared API types
+
+`lib/climbs-api.ts` consumes the type-only contracts in `../shared/src/dto/`.
+Keep request and response names aligned with the Lambda API; local journal models
+remain adapted separately. These imports add no runtime backend dependencies.
+
 ## My Climbs account storage
 
-The climbs API is deployed at `https://2x47fd2ckf.execute-api.ap-southeast-2.amazonaws.com`. Set `NEXT_PUBLIC_CLIMBS_API_URL` to that base URL in the frontend build environment. It is configured locally in `.env.local` and `.env.production.local`; Next.js embeds it during the build. Neon connection strings belong only in the database package and AWS Parameter Store.
+The climbs API is deployed at `https://2x47fd2ckf.execute-api.ap-southeast-2.amazonaws.com`. Set `NEXT_PUBLIC_CLIMBS_API_URL` to that base URL in the frontend build environment. It is configured locally in `.env.local` and `.env.production.local`; Next.js embeds it during the build. Neon connection strings belong only in the backend package and AWS Parameter Store.
 
 Signed-in users load, create, edit, delete and pin their own climbs through the API using the Cognito access token. Signed-out users see a sign-in screen with no climb cards or journal controls. Existing browser records remain stored for import after sign-in. Local records are never uploaded automatically: **Import saved climbs** asks for confirmation, keeps original local records/photos, and skips matching account records when repeated. Choose account pins using **Pin favourites** after import. Account climbs support one photo: choose JPG/PNG/WebP up to 15 MB; the browser compresses it and the API validates/re-encodes it before saving to private S3. Neon stores the object key. Edit a climb to replace/remove its photo. Climb deletion also queues its objects for cleanup. Saved local photos are included in confirmed imports; original records remain in the browser.
 
