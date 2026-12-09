@@ -1,5 +1,5 @@
-
-import { View, StyleSheet } from "react-native";
+import { cognitoConfig } from "@/services/auth/cognito";
+import { View, StyleSheet, Button } from "react-native";
 
 import ScreenContainer from "@/components/ui/ScreenContainer";
 import AppText from "@/components/ui/AppText";
@@ -9,8 +9,18 @@ import {
   AmbangegSpacing as spacing,
   AmbangegRadius as radius,
 } from "@/constants/ambangeg-theme";
+import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
+import { useAuth } from "@/providers/AuthProvider";
 
 export default function ProfileScreen() {
+  console.log(
+    "Cognito redirec: ",
+    cognitoConfig.redirectUri
+  )
+
+  const { isSignedIn, isLoading, signOut } = useAuth()
+  const { signIn, status, isReady } = useGoogleSignIn()
+
   return (
     <ScreenContainer>
       <AppText variant="title">
@@ -35,12 +45,47 @@ export default function ProfileScreen() {
         </View>
 
         <AppText variant="heading">
-          Guest Hiker
+          { isSignedIn ? "Ambangeg Hiker" : "Guest Hiker" }
         </AppText>
 
         <AppText variant="caption">
-          Not signed in
+          {
+            isLoading
+              ? "Restoring session..."
+              : isSignedIn
+                ? "Signed in with Google"
+                : "Not signed in"
+          }
         </AppText>
+        {
+          !isLoading && !isSignedIn && (
+            <Button
+              title="Sign in with Google"
+              onPress={signIn}
+              disabled={!isReady || status === "exchanging"}
+            />
+          )
+        }
+
+        { isSignedIn &&
+          <Button
+            title="Sign out"
+            onPress={() => void signOut()}
+          />
+        }
+
+
+        {!isSignedIn && status === "exchanging" && (
+          <AppText variant="body">
+            Completing sign-in...
+          </AppText>
+        )}
+
+        {!isSignedIn && status === "error" && (
+          <AppText variant="body">
+            Sign-in failed. Check metro logs
+          </AppText>
+        )}
       </View>
     </ScreenContainer>
   );
