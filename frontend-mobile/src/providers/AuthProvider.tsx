@@ -3,6 +3,7 @@ import type { TokenResponse } from "expo-auth-session"
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react"
 import { refreshCognitoSession } from "@/services/auth/refresh-session";
 import { AppState } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
 
 const REFRESH_BUFFER_MS = 5 * 60 * 1000
 
@@ -28,6 +29,8 @@ export function AuthProvider({
     const [session, setSession] = useState<AuthSession | null>(null)
 
     const [isLoading, setIsLoading] = useState(true)
+
+    const queryClient = useQueryClient()
 
     useEffect(() => {
         if (!session) return
@@ -228,13 +231,21 @@ export function AuthProvider({
             // wait for any ongoing operation
             await refreshPromiseRef.current?.catch(() => null)
 
+            await queryClient.cancelQueries({
+                queryKey: ['my-climbs']
+            })
+
             await clearAuthSession()
+
+            queryClient.removeQueries({
+                queryKey: ['my-climbs']
+            })
 
             console.log("[Auth] Local session cleared")
         } finally {
             signingOutRef.current = false
         }
-    }, [])
+    }, [queryClient])
 
     const getAccessToken = useCallback(async (): Promise<string | null> => {
         const validSession = await ensureValidSession()

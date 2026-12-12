@@ -7,7 +7,10 @@ import { createPhotoStorage, cleanupPhotos } from "../services/photos.js";
 const storage = createPhotoStorage();
 const api = createApi({
   issuer: process.env.COGNITO_ISSUER ?? "",
-  clientId: process.env.COGNITO_CLIENT_ID ?? "",
+  clientIds: [
+    process.env.COGNITO_CLIENT_ID ?? "",
+    process.env.COGNITO_MOBILE_CLIENT_ID ?? ""
+  ].filter(Boolean),
   async getStore(identity) {
     await loadDatabaseParameter();
     return createStore(getPrisma(), identity, storage);

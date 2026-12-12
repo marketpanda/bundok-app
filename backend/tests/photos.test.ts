@@ -25,7 +25,7 @@ test("photo route requires auth, accepts only its photo field and bounds JSON bo
   const issuer = "https://test.invalid", clientId = "test";
   const id = "00000000-0000-4000-8000-000000000001";
   let calls = 0;
-  const api = createApi({ issuer, clientId, async getStore() { calls++; return { async putPhoto(photoId: string) { return { id: photoId }; }, async removePhoto(photoId: string) { return { id: photoId }; } } as unknown as ClimbStore; } });
+  const api = createApi({ issuer, clientIds: [clientId], async getStore() { calls++; return { async putPhoto(photoId: string) { return { id: photoId }; }, async removePhoto(photoId: string) { return { id: photoId }; } } as unknown as ClimbStore; } });
   const event = (body: unknown, authorized = true): ApiEvent => ({ rawPath: `/me/climbs/${id}/photo`, body: JSON.stringify(body), isBase64Encoded: false, requestContext: { requestId: "photo-test", http: { method: "PUT" }, authorizer: { jwt: { claims: authorized ? { iss: issuer, client_id: clientId, token_use: "access", sub: id } : {} } } } }) as ApiEvent;
   const photo = dataUrl(jpeg.encode({ width: 2, height: 2, data: Buffer.alloc(16, 255) }).data);
   assert.equal((await api(event({ photo }, false))).statusCode, 401);

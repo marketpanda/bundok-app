@@ -45,6 +45,13 @@ export default function RootLayout() {
                 headerShown: true,
               }}
             />
+            <Stack.Screen
+              name="climbs/[id]"
+              options={{
+                title: "Climb Details",
+                headerShown: true
+              }}
+            />
           </Stack>
         </ThemeProvider>
       </AuthProvider>

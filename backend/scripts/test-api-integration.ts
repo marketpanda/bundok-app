@@ -26,7 +26,7 @@ const storage: PhotoStorage = {
     assert.ok(fixtureUsers.some(user => key.startsWith(`climbs/${user.id}/`)), "Mock cleanup cannot acknowledge real account objects");
     if (failDelete) throw new Error("synthetic delete failure"); objects.delete(key); },
 };
-const api = createApi({ issuer, clientId: "integration", async getStore(identity) { return createStore(prisma, identity, storage); } });
+const api = createApi({ issuer, clientIds: ["integration"], async getStore(identity) { return createStore(prisma, identity, storage); } });
 const permissions = new pg.Client({ connectionString: values.DATABASE_URL, connectionTimeoutMillis: 15_000 });
 function event(subject: string, method: string, rawPath: string, body?: unknown): ApiEvent {
   return { version: "2.0", rawPath, isBase64Encoded: false, body: body === undefined ? undefined : JSON.stringify(body),

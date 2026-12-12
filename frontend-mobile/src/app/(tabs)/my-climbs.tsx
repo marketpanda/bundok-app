@@ -1,8 +1,18 @@
+import { useMemo } from 'react'
+import { jwtDecode } from "jwt-decode"
+
+import { useAuth } from "@/providers/AuthProvider"
+import { useMyClimbs } from "@/hooks/useMyClimbs"
+import type { ClimbDto } from "@/types/climb"
 
 import {
+  ActivityIndicator,
+  Button,
+  FlatList,
   View,
   Text,
   StyleSheet,
+  Pressable,
 } from "react-native";
 
 import {
@@ -10,27 +20,171 @@ import {
   AmbangegSpacing as spacing,
   AmbangegRadius as radius
 } from '@/constants/ambangeg-theme';
+import { useRouter } from "expo-router"
+
+type IdentityClaims = {
+  sub?: string
+}
 
 
 export default function MyClimbsScreen() {
+  console.log("[MyClimbs] SCREEN RENDERED - VERSION 2")
+  const { session, isLoading: isAuthLoading, isSignedIn } = useAuth()
+
+  const router = useRouter()
+  const userId = useMemo(() => {
+    if (!session?.idToken) return null
+
+    try {
+      const claims = jwtDecode<IdentityClaims>(session.idToken)
+      return claims.sub ?? null
+    } catch {
+      return null
+    }
+
+  }, [session])
+
+  const {
+    climbs,
+    isLoading: isClimbsLoading,
+    isError,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isRefetching,
+    refetch
+  } = useMyClimbs({ userId })
+
+  if (isAuthLoading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator />
+        <Text>Restoring your session...</Text>
+      </View>
+    )
+  }
+
+  if (!isSignedIn) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.title}>My Climbs</Text>
+
+        <Text>
+          Sign in from Profile to see your hiking history
+        </Text>
+      </View>
+    )
+  }
+
+  if (!userId) {
+    return (
+      <View style={styles.center}>
+        <Text>Unable to identify your Cognito user</Text>
+      </View>
+    )
+  }
+
+  if (isClimbsLoading) {
+    return (
+      <ActivityIndicator
+        color={colors.primary} size="large"
+      />
+    )
+  }
+
+if (isError) {
+
+  const errorMessage =
+    error instanceof Error
+      ? error.message
+      : String(error ?? "Unknown error")
+
+  return (
+    <View style={styles.center}>
+      <Text style={styles.title}>
+        Could not load your climbs
+      </Text>
+      <Text style={styles.description}>
+        {errorMessage || "No error details available"}
+
+      </Text>
+      <Button
+        title="Try again"
+        onPress={() => void refetch()}
+      />
+    </View>
+  )
+}
   return (
     <View style={styles.container}>
       <Text style={styles.title}>My Climbs</Text>
 
       <Text style={styles.description}>
-        Your mountain adventures will appear here.
+        {climbs.length} recorded climbs
       </Text>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>
-          Your hiking journal
-        </Text>
 
-        <Text style={styles.cardDescription}>
-          Keep track of your summits, climb dates,
-          and mountain bagtags.
-        </Text>
-      </View>
+      <FlatList
+        data={climbs}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.list}
+        refreshing={isRefetching && !isFetchingNextPage}
+        onRefresh={() => {
+          void refetch()
+        }}
+        renderItem={({ item }: { item: ClimbDto }) => (
+          <Pressable style={({ pressed }) => [
+            styles.card,
+            pressed && { opacity: 0.7 }
+          ]}
+            onPress={() => {
+              console.log("[MyClimbs] Card pressed: ", item.id)
+              router.push({
+                pathname: "/climbs/[id]",
+                params: { id: item.id },
+              })
+            }
+            }
+            accessibilityRole="button"
+            accessibilityLabel={`View climb: ${item.slug}`}
+          >
+            <Text style={styles.cardTitle}>
+              {item.targets
+                .map((target) => target.name)
+                .join(", ") || item.slug
+              }
+            </Text>
+            <Text style={styles.cardDescription}>
+              Climbed on: {item.climbedOn}
+            </Text>
+
+            {item.notes ? (
+              <Text style={styles.cardDescription}>
+                {item.notes}
+              </Text>
+            ) : null}
+          </Pressable>
+        )}
+        ListEmptyComponent={
+          <Text style={styles.description}>
+            No climbs recorded yet
+          </Text>
+        }
+        ListFooterComponent={
+          hasNextPage ? (
+            <Button
+              title={
+                isFetchingNextPage
+                  ? "Loading..."
+                  : "Load more"
+              }
+              disabled={isFetchingNextPage}
+              onPress={() => void fetchNextPage()}
+            />
+          ) : null
+        }
+      />
     </View>
   );
 }
@@ -42,6 +196,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     padding: spacing.xl,
   },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: spacing.xl,
+    gap: spacing.md,
+    backgroundColor: colors.background
+
+  },
   title: {
     fontSize: 28,
     fontWeight: "800",
@@ -52,6 +215,10 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: spacing.sm,
     marginBottom: spacing.xxl,
+  },
+  list: {
+    gap: spacing.md,
+    paddingBottom: spacing.xxl
   },
   card: {
     backgroundColor: colors.surface,
@@ -68,7 +235,6 @@ const styles = StyleSheet.create({
   cardDescription: {
     fontSize: 14,
     color: colors.textSecondary,
-    lineHeight: 22,
     marginTop: spacing.sm,
   },
 });

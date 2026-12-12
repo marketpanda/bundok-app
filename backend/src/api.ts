@@ -53,7 +53,8 @@ export function validateClimb(body: Record<string, unknown>, partial = false): P
   return body as Partial<ClimbInput>;
 }
 export function createApi(options: {
-  issuer: string; clientId: string;
+  issuer: string;
+  clientIds: string[];
   getStore(identity: Identity): Promise<ClimbStore>;
   logError?: (requestId: string) => void;
 }) {
@@ -66,7 +67,12 @@ export function createApi(options: {
     try {
       // API Gateway verifies signature, issuer, expiry and audience. Reject ID tokens too.
       const claims = event.requestContext.authorizer?.jwt?.claims;
-      if (!options.issuer || !options.clientId || !claims || claims.iss !== options.issuer || claims.client_id !== options.clientId || claims.token_use !== "access" || typeof claims.sub !== "string" || !uuid.test(claims.sub)) {
+      if (
+        !options.issuer ||
+        options.clientIds.length === 0 ||
+        !claims ||
+        claims.iss !== options.issuer ||
+        !options.clientIds.includes(String(claims.client_id ?? "")) || claims.token_use !== "access" || typeof claims.sub !== "string" || !uuid.test(claims.sub)) {
         throw new HttpError(401, "Sign in to access your climbs.");
       }
       const method = event.requestContext.http.method;
