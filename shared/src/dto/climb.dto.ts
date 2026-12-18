@@ -12,9 +12,11 @@ export interface ClimbTargetDto {
 export interface ClimbDto {
   id: string;
   slug: string;
+  name: string;
   isGroup: boolean;
   targets: ClimbTargetDto[];
   trailId: string | null;
+  trailName: string | null;
   climbedOn: string;
   finishedOn: string | null;
   notes: string;

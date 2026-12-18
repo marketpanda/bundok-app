@@ -1,9 +1,9 @@
-import { useMyClimbs } from "@/hooks/useMyClimbs"
+
 import { useAuth } from "@/providers/AuthProvider"
 import { useLocalSearchParams } from "expo-router"
 import { jwtDecode } from "jwt-decode"
 import { useMemo } from "react"
-import { View, Text, StyleSheet, ActivityIndicator, ScrollView } from "react-native"
+import { View, Text, StyleSheet, ActivityIndicator, ScrollView, Button } from "react-native"
 
 
 import {
@@ -11,6 +11,9 @@ import {
     AmbangegSpacing as spacing,
     AmbangegRadius as radius
 } from "@/constants/ambangeg-theme"
+import { formatClimbDate } from "@/utils/format-date"
+import { formatDisplayMountainName, formatMountainName } from "@/utils/format-mountain-name"
+import { useClimbDetails } from "@/hooks/useClimbDetails"
 
 type IdentityClaims = {
     sub?: string
@@ -38,15 +41,16 @@ export default function ClimbsDetailsScreen() {
     }, [session])
 
     const {
-        climbs,
-        isLoading: isClimbsLoading,
+        data: climb,
+        isLoading: isClimbLoading,
         isError,
-        error
-    } = useMyClimbs({ userId})
+        error,
+        refetch
+    } = useClimbDetails({ climbId: id, userId})
 
-    const climb = climbs.find((item) => item.id === id)
 
-    if (isAuthLoading || (isSignedIn && isClimbsLoading)) {
+
+    if (isAuthLoading || (isSignedIn && Boolean(userId) && isClimbLoading)) {
         return (
             <View style={styles.center}>
                 <ActivityIndicator
@@ -78,12 +82,16 @@ export default function ClimbsDetailsScreen() {
         return (
             <View style={styles.center}>
                 <Text>Could not load climb details</Text>
-                <Text>
+                <Text style={{ color: colors.textSecondary }}>
                     {error instanceof Error
                         ? error.message
                         : "Unknown error"
                     }
                 </Text>
+                <Button
+                    title="Try again"
+                    onPress={() => void refetch()}
+                />
             </View>
         )
     }
@@ -95,90 +103,171 @@ export default function ClimbsDetailsScreen() {
         )
     }
 
-    const mountainNames =
-        climb.targets.map((target) => target.name).join(", ") ||
-        climb.slug
 
-
+    const mountainNames = formatDisplayMountainName(
+        climb.name ||
+        formatMountainName(climb.slug)
+    )
 
     return (
         <ScrollView
             style={styles.container}
             contentContainerStyle={styles.content}
         >
-            <Text style={styles.title}>
-                {mountainNames}
-            </Text>
-            <View style={styles.card}>
-                <Text style={styles.sectionTitle}>
-                    Climb Information
+            <View style={styles.header}>
+                <Text style={styles.headerEyebrow}>
+                    MY CLIMB
                 </Text>
-                <Text style={styles.label}>Climbed on</Text>
-                <Text style={styles.value}>{climb.climbedOn}</Text>
-
-                {climb.finishedOn && (
-                    <>
-                        <Text style={styles.label}>Finished on</Text>
-                        <Text style={styles.value}>
-                            {climb.finishedOn}
-                        </Text>
-                    </>
+                <Text style={styles.title}>
+                    {mountainNames}
+                </Text>
+                <View style={styles.headerMetadata}>
+                    <Text style={styles.headerMetaText}>
+                        { formatClimbDate(climb.climbedOn)}
+                    </Text>
+                    <Text style={styles.headerMetaSeparator}>
+                        •
+                    </Text>
+                    <Text style={styles.headerMetaText}>
+                        {climb.targets.length}{" "}
+                        {climb.targets.length === 1 ? "target" : "targets"}
+                    </Text>
+                </View>
+                {climb.isGroup && (
+                    <View style={styles.groupBadge}>
+                        <Text style={styles.groupBadgeText}>Group climb</Text>
+                    </View>
                 )}
 
-                {climb.trailId && (
-                    <>
-                        <Text style={styles.label}>Trail ID</Text>
-                        <Text style={styles.value}>
-                            {climb.trailId}
-                        </Text>
-                    </>
-                )}
-
-                <Text style={styles.label}>Visibility</Text>
-                <Text style={styles.value}>
-                    {climb.visibility === "PUBLIC"
-                        ? "Public"
-                        : "Private"}
-                </Text>
-                <Text style={styles.label}>Summit status</Text>
-                <Text style={styles.value}>
-                    {climb.summitNotReached
-                        ? "Summit not reached"
-                        : "No missed summit recorded"
-                    }
-                </Text>
             </View>
+
+<View style={styles.card}>
+  <View style={styles.infoHeader}>
+    <Text style={styles.sectionTitle}>
+      Climb Information
+    </Text>
+
+    <View
+      style={[
+        styles.visibilityBadge,
+        climb.visibility === "PUBLIC"
+          ? styles.publicBadge
+          : styles.privateBadge,
+      ]}
+    >
+      <Text
+        style={[
+          styles.visibilityText,
+          climb.visibility === "PUBLIC"
+            ? styles.publicText
+            : styles.privateText,
+        ]}
+      >
+        {climb.visibility === "PUBLIC" ? "Public" : "Private"}
+      </Text>
+    </View>
+  </View>
+
+  <View style={styles.dateRow}>
+    <View style={styles.dateItem}>
+      <Text style={styles.label}>Climbed on</Text>
+      <Text style={styles.dateValue}>
+        {formatClimbDate(climb.climbedOn)}
+      </Text>
+    </View>
+
+    {climb.finishedOn && (
+      <View style={styles.dateItem}>
+        <Text style={styles.label}>Finished on</Text>
+        <Text style={styles.dateValue}>
+          {formatClimbDate(climb.finishedOn)}
+        </Text>
+      </View>
+    )}
+  </View>
+
+  <View style={styles.infoDivider} />
+
+  <View style={styles.infoRow}>
+    <View style={styles.infoText}>
+      <Text style={styles.label}>Summit status</Text>
+      <Text style={styles.value}>
+        {climb.summitNotReached
+          ? "Summit not reached"
+          : "No missed summit recorded"}
+      </Text>
+    </View>
+
+    <Text style={styles.statusIcon}>
+      {climb.summitNotReached ? "○" : "✓"}
+    </Text>
+  </View>
+
+  {climb.trailId && (
+    <>
+      <View style={styles.infoDivider} />
+
+      <View style={styles.infoText}>
+        <Text style={styles.label}>Trail</Text>
+        <Text style={styles.value}>
+          {climb.trailId ?? "Trail name unavailable"}
+        </Text>
+      </View>
+    </>
+  )}
+</View>
+
             <View style={styles.card}>
                 <Text style={styles.sectionTitle}>
                     Mountain Targets
                 </Text>
                 {climb.targets.map((target) => (
                     <View key={target.key} style={styles.target}>
-                        <Text style={styles.targetName}>
-                            {target.name}
-                        </Text>
-                        <Text style={styles.targetStatus}>
-                            {target.reached
-                                ? "Reached"
-                                : "Not Reached"
-                            }
-                        </Text>
+                        <View style={styles.targetInfo}>
+                            <Text style={styles.targetName}>
+                                {formatMountainName(target.name)}
+                            </Text>
+                            {target.pointSlug && (
+                                <Text style={styles.targetSubtitle}>
+                                    {formatMountainName(target.pointSlug)}
+                                </Text>
+                            )}
+                        </View>
+                        <View
+                            style={[
+                                styles.statusBadge,
+                                target.reached
+                                    ? styles.reachedBadge
+                                    : styles.notReachedBadge
+                            ]}
+                        >
+                            <Text
+                                style={[
+                                    styles.statusText,
+                                    target.reached
+                                        ? styles.reachedText
+                                        : styles.notReachedText
+                                ]}
+                            >
+                                { target.reached ? "Reached" : "Not Reached" }
+                            </Text>
+                        </View>
 
                     </View>
                 ))}
 
             </View>
             {!!climb.notes && (
-                <View style={styles.card}>
-                    <Text style={styles.sectionTitle}>
-                        Climb Notes
-                    </Text>
-                    <Text style={styles.notes}>
-                        {climb.notes}
-                    </Text>
-                </View>
-            )}
+  <View style={styles.card}>
+    <Text style={styles.sectionTitle}>
+      Climb Notes
+    </Text>
 
+    <Text style={styles.notes}>
+      {climb.notes}
+    </Text>
+  </View>
+)}
         </ScrollView>
     )
 }
@@ -220,7 +309,8 @@ const styles = StyleSheet.create({
         fontSize: 19,
         fontWeight: "700",
         color: colors.primary,
-        marginBottom: spacing.sm
+        marginBottom: spacing.sm,
+        flexShrink: 1
     },
     label: {
         fontSize: 13,
@@ -232,21 +322,149 @@ const styles = StyleSheet.create({
         marginBottom: spacing.sm
     },
     target: {
-        paddingVertical: spacing.sm,
-        gap: spacing.sm
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingVertical: spacing.md,
+        gap: spacing.md,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: colors.border
+    },
+    targetInfo: {
+        flex: 1,
+        gap:spacing.sm
     },
     targetName: {
         fontSize: 16,
         fontWeight: "600",
-        color: colors.primary
+        color: colors.text
     },
-    targetStatus: {
-        fontSize: 14,
+    targetSubtitle: {
+        fontSize: 12,
         color: colors.textSecondary
+    },
+    statusBadge: {
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderRadius: radius.full
+    },
+    reachedBadge: {
+        backgroundColor: "#DCFCE7"
+    },
+    notReachedBadge: {
+        backgroundColor: "#FEE2E2"
+    },
+    statusText: {
+        fontSize: 12,
+        fontWeight: "700"
+    },
+    reachedText: {
+        color: "#166534"
+    },
+    notReachedText: {
+        color: "#991B1B"
     },
     notes: {
         fontSize: 15,
         color: colors.text,
         lineHeight: 23
+    },
+    infoHeader: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        gap: spacing.sm
+    },
+    visibilityBadge: {
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderRadius: radius.full
+    },
+    visibilityText: {
+        fontSize: 12,
+        fontWeight: "700"
+    },
+    publicBadge: {
+        backgroundColor: "#DCFCE7"
+    },
+    publicText: {
+        color: "#166534"
+    },
+    privateBadge: {
+        backgroundColor: "#E5E7EB"
+    },
+    privateText: {
+        color: "#374151"
+    },
+    dateRow: {
+        flexDirection: "row",
+        gap: spacing.md,
+        paddingVertical: spacing.sm
+    },
+    dateItem: {
+        flex: 1,
+        gap: spacing.sm
+    },
+    dateValue: {
+        fontSize: 15,
+        fontWeight: "600",
+        color: colors.text
+    },
+    infoDivider: {
+        height: StyleSheet.hairlineWidth,
+        backgroundColor: colors.border
+    },
+    infoRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: spacing.md
+    },
+    infoText: {
+        flex: 1,
+        gap: spacing.sm
+    },
+    statusIcon: {
+        fontSize: 24,
+        fontWeight: "700",
+        color: colors.primary
+    },
+    header: {
+        gap: spacing.sm,
+        paddingVertical: spacing.md,
+    },
+    headerEyebrow: {
+        fontSize: 11,
+        fontWeight: "700",
+        letterSpacing: 1.5,
+        color: colors.textSecondary
+    },
+    headerMetadata: {
+        flexDirection: "row",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: spacing.sm
+    },
+    headerMetaText: {
+        fontSize: 13,
+        color: colors.textSecondary
+    },
+    headerMetaSeparator: {
+        fontSize: 13,
+        color: colors.textSecondary
+    },
+    groupBadge: {
+        alignSelf: "flex-start",
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: radius.full,
+        paddingHorizontal: 12,
+        paddingVertical: 6
+    },
+    groupBadgeText: {
+        fontSize: 12,
+        fontWeight: "600",
+        color: colors.primary
     }
 })

@@ -21,6 +21,8 @@ import {
   AmbangegRadius as radius
 } from '@/constants/ambangeg-theme';
 import { useRouter } from "expo-router"
+import { formatClimbDate } from '@/utils/format-date'
+import { formatDisplayMountainName, formatMountainName } from '@/utils/format-mountain-name'
 
 type IdentityClaims = {
   sub?: string
@@ -28,7 +30,6 @@ type IdentityClaims = {
 
 
 export default function MyClimbsScreen() {
-  console.log("[MyClimbs] SCREEN RENDERED - VERSION 2")
   const { session, isLoading: isAuthLoading, isSignedIn } = useAuth()
 
   const router = useRouter()
@@ -150,13 +151,14 @@ if (isError) {
             accessibilityLabel={`View climb: ${item.slug}`}
           >
             <Text style={styles.cardTitle}>
-              {item.targets
-                .map((target) => target.name)
-                .join(", ") || item.slug
+              {
+                formatDisplayMountainName(
+                  item.name || formatMountainName(item.slug)
+                )
               }
             </Text>
             <Text style={styles.cardDescription}>
-              Climbed on: {item.climbedOn}
+              Climbed on: {formatClimbDate(item.climbedOn)}
             </Text>
 
             {item.notes ? (

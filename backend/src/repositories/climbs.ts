@@ -5,7 +5,11 @@ import { normalizePhoto, cleanupPhotos, type PhotoStorage } from "../services/ph
 import type { PrismaClient, Prisma, Climb, ClimbPhoto } from "../../generated/prisma/client.js";
 import { HttpError, type ClimbInput, type ClimbStore, type Identity } from "../api.js";
 
-const include = { mountain: { select: { slug: true } }, itinerary: { select: { slug: true, name: true } }, targets: { orderBy: { sortOrder: "asc" }, include: { mountain: { select: { slug: true } } } }, photos: { orderBy: { sortOrder: "asc" } } } as const;
+const include = {
+  mountain: { select: { slug: true, name: true } },
+  trail: { select: { name: true } },
+  itinerary: { select: { slug: true, name: true } }, targets: { orderBy: { sortOrder: "asc" }, include: { mountain: { select: { slug: true } } } }, photos: { orderBy: { sortOrder: "asc" } }
+} as const;
 type DetailedClimb = Prisma.ClimbGetPayload<{ include: typeof include }>;
 async function dto(row: DetailedClimb, storage?: PhotoStorage): Promise<ClimbDto> {
   return {
@@ -13,9 +17,13 @@ async function dto(row: DetailedClimb, storage?: PhotoStorage): Promise<ClimbDto
       if (!storage) throw new HttpError(503, "Photo storage is temporarily unavailable.");
       return storage.url(photo.storageKey);
     })),
-    id: row.id, slug: (row.mountain?.slug ?? row.itinerary!.slug), isGroup: row.itineraryId !== null,
+    id: row.id,
+    slug: (row.mountain?.slug ?? row.itinerary!.slug),
+    name: row.mountain?.name ?? row.itinerary?.name ?? "Unknown destination",
+    isGroup: row.itineraryId !== null,
     targets: row.targets.map(target => ({ key: target.targetKey, mountainSlug: target.mountain.slug, pointSlug: target.pointSlug, name: target.name, reached: target.reached })),
     trailId: row.trailId,
+    trailName: row.trail?.name ?? null,
     climbedOn: row.climbedOn.toISOString().slice(0, 10),
     finishedOn: row.finishedOn?.toISOString().slice(0, 10) ?? null,
     notes: row.notes, summitNotReached: row.summitNotReached,

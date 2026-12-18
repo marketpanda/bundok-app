@@ -43,6 +43,14 @@ export async function apiClient<T>(
     )
 
     if (!response.ok) {
+        const responseBody = await response.text()
+
+        console.log("[API Error]", {
+            url: response.url,
+            status: response.status,
+            body: responseBody
+        })
+        throw new Error(`API request failed (${response.status})`)
         if (response.status === 401) {
             throw new Error("Please sign in again")
         }
