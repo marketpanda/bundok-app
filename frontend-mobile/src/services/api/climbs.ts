@@ -1,6 +1,10 @@
 import type { ClimbDto, ClimbListDto } from "@/types/climb";
 import { apiClient } from "./client";
 
+export type UpdateClimbInput = {
+    notes?: string,
+    visibility?: "PUBLIC" | "PRIVATE"
+}
 
 export function getMyClimbs(
     accessToken: string,
@@ -27,6 +31,23 @@ export function getClimbById(
         {
             method: "GET",
             accessToken,
+            signal
+        }
+    )
+}
+
+export function updateClimb(
+    accessToken: string,
+    climbId: string,
+    input: UpdateClimbInput,
+    signal?: AbortSignal
+): Promise<ClimbDto> {
+    return apiClient<ClimbDto>(
+        `/me/climbs/${encodeURIComponent(climbId)}`,
+        {
+            method:"PATCH",
+            accessToken,
+            body: input,
             signal
         }
     )

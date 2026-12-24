@@ -1,9 +1,9 @@
 
 import { useAuth } from "@/providers/AuthProvider"
-import { useLocalSearchParams } from "expo-router"
+import { useLocalSearchParams, useRouter } from "expo-router"
 import { jwtDecode } from "jwt-decode"
-import { useMemo } from "react"
-import { View, Text, StyleSheet, ActivityIndicator, ScrollView, Button } from "react-native"
+import { useMemo, useState } from "react"
+import { View, Text, StyleSheet, ActivityIndicator, ScrollView, Button, RefreshControl, Pressable } from "react-native"
 
 
 import {
@@ -14,6 +14,8 @@ import {
 import { formatClimbDate } from "@/utils/format-date"
 import { formatDisplayMountainName, formatMountainName } from "@/utils/format-mountain-name"
 import { useClimbDetails } from "@/hooks/useClimbDetails"
+import { useQueryClient } from "@tanstack/react-query"
+import { climbKeys } from "@/lib/query-keys"
 
 type IdentityClaims = {
     sub?: string
@@ -27,6 +29,10 @@ export default function ClimbsDetailsScreen() {
         isLoading: isAuthLoading,
         isSignedIn
     } = useAuth()
+
+    const router = useRouter()
+
+    const [refreshing, setRefreshing] = useState(false)
 
     const userId = useMemo(() => {
         if (!session?.idToken) return null
@@ -47,6 +53,8 @@ export default function ClimbsDetailsScreen() {
         error,
         refetch
     } = useClimbDetails({ climbId: id, userId})
+
+    const queryClient = useQueryClient()
 
 
 
@@ -78,7 +86,7 @@ export default function ClimbsDetailsScreen() {
         )
     }
 
-    if (isError) {
+    if (isError && !climb) {
         return (
             <View style={styles.center}>
                 <Text>Could not load climb details</Text>
@@ -113,7 +121,41 @@ export default function ClimbsDetailsScreen() {
         <ScrollView
             style={styles.container}
             contentContainerStyle={styles.content}
+            refreshControl={
+                <RefreshControl
+                    refreshing={refreshing}
+                    onRefresh={async() => {
+                        if (refreshing) return
+                        setRefreshing(true)
+
+                        try {
+                            const result = await refetch()
+                            if(result.isSuccess && userId) {
+                                await queryClient.invalidateQueries({
+                                    queryKey: climbKeys.myClimbs(userId),
+                                    refetchType: "none"
+                                })
+                            }
+                        } finally {
+                            setRefreshing(false)
+                        }
+                    }}
+
+                    colors={[colors.primary]}
+                    tintColor={colors.primary}
+                />
+            }
         >
+            {isError && (
+                <View style={styles.card}>
+                    <Text style={{ color: colors.textSecondary }}>
+                        Showing saved details. {error instanceof Error
+                            ? error.message
+                            : "Could not refresh this climb."}
+                    </Text>
+                    <Button title="Try again" onPress={() => void refetch()} />
+                </View>
+            )}
             <View style={styles.header}>
                 <Text style={styles.headerEyebrow}>
                     MY CLIMB
@@ -138,6 +180,28 @@ export default function ClimbsDetailsScreen() {
                         <Text style={styles.groupBadgeText}>Group climb</Text>
                     </View>
                 )}
+
+            </View>
+            <View style={styles.editAction}>
+                <Pressable
+                    style={({ pressed}) => [
+                        styles.editButton,
+                        pressed && { opacity: 0.7},
+                    ]}
+                    onPress={() => {
+                        router.push({
+                            pathname: "/climbs/edit/[id]",
+                            params: { id: climb.id }
+                        })
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Edit ${climb.name}`}
+                >
+                    <Text style={styles.editButtonText}>
+                        Edit Climb
+                    </Text>
+
+                </Pressable>
 
             </View>
 
@@ -210,7 +274,7 @@ export default function ClimbsDetailsScreen() {
       <View style={styles.infoText}>
         <Text style={styles.label}>Trail</Text>
         <Text style={styles.value}>
-          {climb.trailId ?? "Trail name unavailable"}
+          {climb.trailName ?? "Trail name unavailable"}
         </Text>
       </View>
     </>
@@ -466,5 +530,20 @@ const styles = StyleSheet.create({
         fontSize: 12,
         fontWeight: "600",
         color: colors.primary
+    },
+    editAction: {
+        marginBottom: spacing.md
+    },
+    editButton: {
+        backgroundColor: colors.primary,
+        borderRadius: radius.lg,
+        paddingVertical: spacing.md,
+        paddingHorizontal: spacing.lg,
+        alignItems: "center"
+    },
+    editButtonText: {
+        color: colors.background,
+        fontSize: 16,
+        fontWeight: "700"
     }
 })

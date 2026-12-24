@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { getMyClimbs } from "@/services/api/climbs"
 import { useAuth } from "@/providers/AuthProvider"
+import { climbKeys } from "@/lib/query-keys"
 
 
 type UseMyClimbsOptions = {
@@ -15,7 +16,7 @@ export function useMyClimbs({
 
 
     const query = useInfiniteQuery({
-        queryKey: ["my-climbs", userId],
+        queryKey: climbKeys.myClimbs(userId),
         initialPageParam: 0,
         queryFn: async({ pageParam, signal }) => {
 

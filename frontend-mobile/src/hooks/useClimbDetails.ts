@@ -1,6 +1,8 @@
+import { climbKeys } from "@/lib/query-keys"
 import { useAuth } from "@/providers/AuthProvider"
 import { getClimbById } from "@/services/api/climbs"
-import { useQuery } from "@tanstack/react-query"
+import type { ClimbListDto } from "@/types/climb"
+import { useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query"
 
 
 type UseClimbDetailsOptions = {
@@ -12,19 +14,31 @@ export function useClimbDetails({
     climbId,
     userId
 }: UseClimbDetailsOptions) {
-    const { session, isSignedIn } = useAuth()
+    const { getAccessToken, isSignedIn, isLoading } = useAuth()
+    const queryClient = useQueryClient()
+    const listKey = climbKeys.myClimbs(userId)
 
     return useQuery({
-        queryKey: ["climb-details", userId, climbId],
-        queryFn: ({ signal }) =>
-            getClimbById(
-                session!.accessToken,
-                climbId!,
-                signal
-            ),
+        queryKey: climbKeys.detail(userId, climbId),
+        queryFn: async ({ signal }) => {
+            const accessToken = await getAccessToken()
+            if (!accessToken) throw new Error("Please sign in again")
+            if (!climbId) throw new Error("Missing climb ID")
+            return getClimbById(accessToken, climbId, signal)
+        },
+        // List responses contain complete records. Only reuse this account's data.
+        initialData: () => {
+            if (!isSignedIn || !userId || !climbId) return undefined
+            return queryClient
+                .getQueryData<InfiniteData<ClimbListDto>>(listKey)
+                ?.pages.flatMap((page) => page.climbs)
+                .find((climb) => climb.id === climbId)
+        },
+        initialDataUpdatedAt: () =>
+            queryClient.getQueryState(listKey)?.dataUpdatedAt,
         enabled: Boolean(
             isSignedIn &&
-            session?.accessToken &&
+            !isLoading &&
             userId &&
             climbId
         ),
