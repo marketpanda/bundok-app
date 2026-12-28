@@ -2,7 +2,7 @@ import { type AuthSession, clearAuthSession, loadAuthSession, saveAuthSession } 
 import type { TokenResponse } from "expo-auth-session"
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react"
 import { refreshCognitoSession } from "@/services/auth/refresh-session";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 
 const REFRESH_BUFFER_MS = 5 * 60 * 1000
@@ -160,14 +160,14 @@ export function AuthProvider({
             }
         )
 
-        const focusSubscription = AppState.addEventListener(
-            "focus",
-            handleForeground
-        )
+        const focusSubscription =
+            Platform.OS === "android"
+                ? AppState.addEventListener("focus", handleForeground)
+                : null
 
         return () => {
             changeSubscription.remove()
-            focusSubscription.remove()
+            focusSubscription?.remove()
         }
 
     }, [ensureValidSession])
