@@ -23,5 +23,5 @@ export function formatMountainName(
 }
 
 export function formatDisplayMountainName(name: string):string {
-    return name.replace(/^Mounta\s+/i, "mt. ")
+    return name.replace(/^Mount\s+/i, "Mt. ")
 }

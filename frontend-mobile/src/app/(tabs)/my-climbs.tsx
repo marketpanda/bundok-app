@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { jwtDecode } from "jwt-decode"
 
 import { useAuth } from "@/providers/AuthProvider"
@@ -33,6 +33,7 @@ export default function MyClimbsScreen() {
   const { session, isLoading: isAuthLoading, isSignedIn } = useAuth()
 
   const router = useRouter()
+  const [refreshing, setRefreshing] = useState(false)
   const userId = useMemo(() => {
     if (!session?.idToken) return null
 
@@ -53,7 +54,6 @@ export default function MyClimbsScreen() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-    isRefetching,
     refetch
   } = useMyClimbs({ userId })
 
@@ -130,9 +130,15 @@ if (isError) {
         data={climbs}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
-        refreshing={isRefetching && !isFetchingNextPage}
-        onRefresh={() => {
-          void refetch()
+        refreshing={refreshing}
+        onRefresh={async() => {
+          if (refreshing) return
+          setRefreshing(true)
+          try {
+            await refetch()            
+          } finally {
+            setRefreshing(false)
+          }
         }}
         renderItem={({ item }: { item: ClimbDto }) => (
           <Pressable style={({ pressed }) => [
@@ -157,6 +163,7 @@ if (isError) {
                 )
               }
             </Text>
+           
             <Text style={styles.cardDescription}>
               Climbed on: {formatClimbDate(item.climbedOn)}
             </Text>

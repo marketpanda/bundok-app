@@ -1,0 +1,13 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "ambangeg-contact"
+resolve_s3 = true
+s3_prefix = "ambangeg-contact"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "SourceEmail=\"contact@ambangeg.com\" SourceIdentity=\"contact@ambangeg.com\" DestinationEmail=\"jrdollesin@gmail.com\" ConfigurationSetName=\"my-first-configuration-set\" AllowedOrigins=\"http://localhost:3000,https://ambangeg.com,https://www.ambangeg.com\""
+image_repositories = []
+
+[default.global.parameters]
+region = "ap-southeast-2"

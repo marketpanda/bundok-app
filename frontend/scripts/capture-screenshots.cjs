@@ -22,6 +22,10 @@ async function ready(page) {
     ]);
   });
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+  await page.evaluate(() => Promise.all(
+    [...document.querySelectorAll(".climb-collection-item")].flatMap((item) =>
+      item.getAnimations().map((animation) => animation.finished.catch(() => {}))),
+  ));
   await page.waitForTimeout(400);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "Page overflows horizontally");
 }
@@ -79,13 +83,17 @@ async function captureScreenshots(chromium, launchOptions = {}) {
       await page.goto(shared, { waitUntil: "networkidle" });
       await page.locator(".mountain-area-map [role=status]").waitFor({ state: "hidden", timeout: 35000 });
       assert(Math.abs(Number(new URL(page.url()).searchParams.get("lat")) - Number(camera.get("lat"))) < 0.00001, "Shared camera latitude must restore");
+      await page.getByRole("button", { name: "Show Kayapa Quad Peak on map", exact: true }).click();
+      await page.waitForTimeout(1400);
+      await ready(page);
+      await page.locator(".mountain-area-map").screenshot({ path: path.join(output, mobile ? "mobile-kayapa-group.png" : "desktop-kayapa-group.png") });
       await page.goto(`${origin}/mountains/mount-pulag/`, { waitUntil: "networkidle" });
       await capture(mobile ? "mobile-pulag-guide-390w.png" : "desktop-pulag-guide.png");
       await page.goto(`${origin}/my-climbs/`, { waitUntil: "networkidle" });
       await capture(mobile ? "mobile-my-climbs-390w.png" : "desktop-my-climbs-complete.png");
-      await page.getByRole("combobox", { name: "Collection layout" }).selectOption("circle");
+      await page.getByRole("group", { name: "Collection layout" }).getByRole("button", { name: "Button Pins", exact: true }).click();
       await capture(mobile ? "mobile-my-climbs-circle-390w.png" : "desktop-my-climbs-circle.png");
-      await page.getByRole("combobox", { name: "Collection layout" }).selectOption("bagtag");
+      await page.getByRole("group", { name: "Collection layout" }).getByRole("button", { name: "Bagtag", exact: true }).click();
       await page.getByRole("button", { name: "Add a climb", exact: true }).first().click();
       await page.locator("#climb-mountain").fill("Paminahawa");
       await page.getByRole("button", { name: /Paminahawa Ridge/ }).click();
