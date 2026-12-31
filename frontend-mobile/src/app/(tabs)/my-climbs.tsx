@@ -125,6 +125,21 @@ if (isError) {
         {climbs.length} recorded climbs
       </Text>
 
+      <Pressable
+        onPress={() => router.push("/climbs/new")}
+        style={{
+          backgroundColor: "#166534",
+          padding: 14,
+          borderRadius: 12,
+          alignItems: "center",
+          margin: 15
+        }}
+      >
+        <Text style={{ color: "#FFFFFF", fontWeight: "700"}}>
+          + Add Climb
+        </Text>
+      </Pressable>
+
 
       <FlatList
         data={climbs}
@@ -146,7 +161,11 @@ if (isError) {
             pressed && { opacity: 0.7 }
           ]}
             onPress={() => {
-              console.log("[MyClimbs] Card pressed: ", item.id)
+               console.log("[MyClimbs] Selected mountain:", {
+                name: item.name,
+                slug: item.slug,
+                id: item.id,
+              })
               router.push({
                 pathname: "/climbs/[id]",
                 params: { id: item.id },
@@ -159,7 +178,9 @@ if (isError) {
             <Text style={styles.cardTitle}>
               {
                 formatDisplayMountainName(
-                  item.name || formatMountainName(item.slug)
+                  item.name && !item.name.includes("{name}")
+                    ? item.name
+                    : formatMountainName(item.slug)
                 )
               }
             </Text>

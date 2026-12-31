@@ -1,4 +1,4 @@
-import type { ClimbDto, ClimbListDto } from "@/types/climb";
+import type { ClimbDto, ClimbListDto, CreateClimbDto } from "@/types/climb";
 import { apiClient } from "./client";
 
 export type UpdateClimbInput = {
@@ -46,6 +46,37 @@ export function updateClimb(
         `/me/climbs/${encodeURIComponent(climbId)}`,
         {
             method:"PATCH",
+            accessToken,
+            body: input,
+            signal
+        }
+    )
+}
+
+export function deleteClimb(
+    accessToken: string,
+    climbId: string,
+    signal?: AbortSignal
+): Promise<void> {
+    return apiClient<void>(
+        `/me/climbs/${encodeURIComponent(climbId)}`,
+        {
+            method: "DELETE",
+            accessToken,
+            signal
+        }
+    )
+}
+
+export function createClimb(
+    accessToken: string,
+    input: CreateClimbDto,
+    signal?: AbortSignal
+): Promise<ClimbDto> {
+    return apiClient<ClimbDto>(
+        "/me/climbs", 
+        {
+            method: "POST",
             accessToken,
             body: input,
             signal

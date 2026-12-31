@@ -3,7 +3,7 @@ import { useAuth } from "@/providers/AuthProvider"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { jwtDecode } from "jwt-decode"
 import { useMemo, useState } from "react"
-import { View, Text, StyleSheet, ActivityIndicator, ScrollView, Button, RefreshControl, Pressable } from "react-native"
+import { View, Text, StyleSheet, ActivityIndicator, ScrollView, Button, RefreshControl, Pressable, Alert } from "react-native"
 
 
 import {
@@ -16,6 +16,7 @@ import { formatDisplayMountainName, formatMountainName } from "@/utils/format-mo
 import { useClimbDetails } from "@/hooks/useClimbDetails"
 import { useQueryClient } from "@tanstack/react-query"
 import { climbKeys } from "@/lib/query-keys"
+import { useDeleteClimb } from "@/hooks/useDeleteClimb"
 
 type IdentityClaims = {
     sub?: string
@@ -52,7 +53,46 @@ export default function ClimbsDetailsScreen() {
         isError,
         error,
         refetch
-    } = useClimbDetails({ climbId: id, userId})
+    } = useClimbDetails({ climbId: id, userId })
+
+    const deleteMutation = useDeleteClimb({
+        userId: userId ?? "",
+        climbId: id ?? ""
+    })
+
+    const handleDelete = () => {
+        if (!climb || !userId || !id || deleteMutation.isPending) {
+            return
+        }
+
+        Alert.alert(
+            "Delete climb?",
+            "This will permanently delete your climb record. This action cannot be undone",
+            [
+                {
+                    text: "Cancel",
+                    style: "cancel"
+                },
+                {
+                    text: "Delete",
+                    style: "destructive",
+                    onPress: async () => {
+                        try {
+                            await deleteMutation.mutateAsync()
+                            router.replace("/my-climbs")
+                        } catch (error) {
+                            Alert.alert(
+                                "Delete failed",
+                                error instanceof Error
+                                    ? error.message
+                                    : "Please try again"
+                            )
+                        }
+                    }
+                }
+            ]
+        )
+    }
 
     const queryClient = useQueryClient()
 
@@ -113,8 +153,9 @@ export default function ClimbsDetailsScreen() {
 
 
     const mountainNames = formatDisplayMountainName(
-        climb.name ||
-        formatMountainName(climb.slug)
+        climb.name && !climb.name.includes("{name}")
+            ? climb.name
+            : formatMountainName(climb.slug)
     )
 
     return (
@@ -124,13 +165,13 @@ export default function ClimbsDetailsScreen() {
             refreshControl={
                 <RefreshControl
                     refreshing={refreshing}
-                    onRefresh={async() => {
+                    onRefresh={async () => {
                         if (refreshing) return
                         setRefreshing(true)
 
                         try {
                             const result = await refetch()
-                            if(result.isSuccess && userId) {
+                            if (result.isSuccess && userId) {
                                 await queryClient.invalidateQueries({
                                     queryKey: climbKeys.myClimbs(userId),
                                     refetchType: "none"
@@ -165,7 +206,7 @@ export default function ClimbsDetailsScreen() {
                 </Text>
                 <View style={styles.headerMetadata}>
                     <Text style={styles.headerMetaText}>
-                        { formatClimbDate(climb.climbedOn)}
+                        {formatClimbDate(climb.climbedOn)}
                     </Text>
                     <Text style={styles.headerMetaSeparator}>
                         •
@@ -184,9 +225,9 @@ export default function ClimbsDetailsScreen() {
             </View>
             <View style={styles.editAction}>
                 <Pressable
-                    style={({ pressed}) => [
+                    style={({ pressed }) => [
                         styles.editButton,
-                        pressed && { opacity: 0.7},
+                        pressed && { opacity: 0.7 },
                     ]}
                     onPress={() => {
                         router.push({
@@ -205,81 +246,81 @@ export default function ClimbsDetailsScreen() {
 
             </View>
 
-<View style={styles.card}>
-  <View style={styles.infoHeader}>
-    <Text style={styles.sectionTitle}>
-      Climb Information
-    </Text>
+            <View style={styles.card}>
+                <View style={styles.infoHeader}>
+                    <Text style={styles.sectionTitle}>
+                        Climb Information
+                    </Text>
 
-    <View
-      style={[
-        styles.visibilityBadge,
-        climb.visibility === "PUBLIC"
-          ? styles.publicBadge
-          : styles.privateBadge,
-      ]}
-    >
-      <Text
-        style={[
-          styles.visibilityText,
-          climb.visibility === "PUBLIC"
-            ? styles.publicText
-            : styles.privateText,
-        ]}
-      >
-        {climb.visibility === "PUBLIC" ? "Public" : "Private"}
-      </Text>
-    </View>
-  </View>
+                    <View
+                        style={[
+                            styles.visibilityBadge,
+                            climb.visibility === "PUBLIC"
+                                ? styles.publicBadge
+                                : styles.privateBadge,
+                        ]}
+                    >
+                        <Text
+                            style={[
+                                styles.visibilityText,
+                                climb.visibility === "PUBLIC"
+                                    ? styles.publicText
+                                    : styles.privateText,
+                            ]}
+                        >
+                            {climb.visibility === "PUBLIC" ? "Public" : "Private"}
+                        </Text>
+                    </View>
+                </View>
 
-  <View style={styles.dateRow}>
-    <View style={styles.dateItem}>
-      <Text style={styles.label}>Climbed on</Text>
-      <Text style={styles.dateValue}>
-        {formatClimbDate(climb.climbedOn)}
-      </Text>
-    </View>
+                <View style={styles.dateRow}>
+                    <View style={styles.dateItem}>
+                        <Text style={styles.label}>Climbed on</Text>
+                        <Text style={styles.dateValue}>
+                            {formatClimbDate(climb.climbedOn)}
+                        </Text>
+                    </View>
 
-    {climb.finishedOn && (
-      <View style={styles.dateItem}>
-        <Text style={styles.label}>Finished on</Text>
-        <Text style={styles.dateValue}>
-          {formatClimbDate(climb.finishedOn)}
-        </Text>
-      </View>
-    )}
-  </View>
+                    {climb.finishedOn && (
+                        <View style={styles.dateItem}>
+                            <Text style={styles.label}>Finished on</Text>
+                            <Text style={styles.dateValue}>
+                                {formatClimbDate(climb.finishedOn)}
+                            </Text>
+                        </View>
+                    )}
+                </View>
 
-  <View style={styles.infoDivider} />
+                <View style={styles.infoDivider} />
 
-  <View style={styles.infoRow}>
-    <View style={styles.infoText}>
-      <Text style={styles.label}>Summit status</Text>
-      <Text style={styles.value}>
-        {climb.summitNotReached
-          ? "Summit not reached"
-          : "No missed summit recorded"}
-      </Text>
-    </View>
+                <View style={styles.infoRow}>
+                    <View style={styles.infoText}>
+                        <Text style={styles.label}>Summit status</Text>
+                        <Text style={styles.value}>
+                            {climb.summitNotReached
+                                ? "Summit not reached"
+                                : "No missed summit recorded"}
+                        </Text>
+                    </View>
 
-    <Text style={styles.statusIcon}>
-      {climb.summitNotReached ? "○" : "✓"}
-    </Text>
-  </View>
+                    <Text style={styles.statusIcon}>
+                        {climb.summitNotReached ? "○" : "✓"}
+                    </Text>
+                </View>
 
-  {climb.trailId && (
-    <>
-      <View style={styles.infoDivider} />
+                {climb.trailId && (
+                    <>
+                        <View style={styles.infoDivider} />
 
-      <View style={styles.infoText}>
-        <Text style={styles.label}>Trail</Text>
-        <Text style={styles.value}>
-          {climb.trailName ?? "Trail name unavailable"}
-        </Text>
-      </View>
-    </>
-  )}
-</View>
+                        <View style={styles.infoText}>
+                            <Text style={styles.label}>Trail</Text>
+                            <Text style={styles.value}>
+                                {climb.trailName ?? "Trail name unavailable"}
+                            </Text>
+                        </View>
+                    </>
+                )}
+            </View>
 
             <View style={styles.card}>
                 <Text style={styles.sectionTitle}>
@@ -313,7 +354,7 @@ export default function ClimbsDetailsScreen() {
                                         : styles.notReachedText
                                 ]}
                             >
-                                { target.reached ? "Reached" : "Not Reached" }
+                                {target.reached ? "Reached" : "Not Reached"}
                             </Text>
                         </View>
 
@@ -322,16 +363,25 @@ export default function ClimbsDetailsScreen() {
 
             </View>
             {!!climb.notes && (
-  <View style={styles.card}>
-    <Text style={styles.sectionTitle}>
-      Climb Notes
-    </Text>
+                <View style={styles.card}>
+                    <Text style={styles.sectionTitle}>
+                        Climb Notes
+                    </Text>
 
-    <Text style={styles.notes}>
-      {climb.notes}
-    </Text>
-  </View>
-)}
+                    <Text style={styles.notes}>
+                        {climb.notes}
+                    </Text>
+                </View>
+
+            )}
+            <View style={styles.deleteSection}>
+                <Button
+                    title={deleteMutation.isPending ? "Deleting... "  : "Delete Climb"}
+                    color="#DC2626"
+                    disabled={deleteMutation.isPending}
+                    onPress={handleDelete}
+                />
+            </View>
         </ScrollView>
     )
 }
@@ -396,7 +446,7 @@ const styles = StyleSheet.create({
     },
     targetInfo: {
         flex: 1,
-        gap:spacing.sm
+        gap: spacing.sm
     },
     targetName: {
         fontSize: 16,
@@ -545,5 +595,10 @@ const styles = StyleSheet.create({
         color: colors.background,
         fontSize: 16,
         fontWeight: "700"
+    },
+    deleteSection: {
+        marginTop: spacing.lg,
+        marginBottom: spacing.xl
     }
+
 })
